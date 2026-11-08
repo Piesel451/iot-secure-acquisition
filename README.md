@@ -80,4 +80,4 @@ docker compose restart mosquitto
 5. Testy bezpieczeństwa, wydajności i niezawodności MQTT + TLS oraz HTTPS.
 6. Rozszerzenie o CoAP + DTLS i porównanie trzech rozwiązań.
 
-> Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880. HTTPS wymaga osobnej konfiguracji TLS lub reverse proxy. Przed udostępnieniem środowiska poza komputer lokalny należy również skonfigurować uwierzytelnianie i uprawnienia dostępu.
+> Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880.
