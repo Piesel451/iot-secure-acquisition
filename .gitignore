@@ -4,13 +4,18 @@ node-red/data/*
 !node-red/data/package.json
 !node-red/data/package-lock.json
 
-# Certyfikaty TLS
+# TLS certificates
 mosquitto/certs/*
 !mosquitto/certs/generate.sh
 
+# Mosquitto runtime
 mosquitto/data/
 mosquitto/log/
 
+# Generated measurements
+*.jsonl
+
+# Environment
 .env
 .env.*
 !.env.example

@@ -15,6 +15,7 @@ services:
       - "127.0.0.1:1880:1880"
     volumes:
       - ./node-red/data:/data
+      - ./mosquitto/certs/ca.crt:/certs/ca.crt:ro
     depends_on:
       - mosquitto
     networks:

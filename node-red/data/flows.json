@@ -1,0 +1,331 @@
+[
+    {
+        "id": "24ed57a25ec6b071",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "5099a141e37954af",
+        "type": "tab",
+        "label": "1. Generator",
+        "disabled": false,
+        "info": "Generator pomiarów z inteligentnego licznika energii + zapis do pliku"
+    },
+    {
+        "id": "9cebd89f8596dde7",
+        "type": "tls-config",
+        "name": "MosquittoTLS",
+        "certType": "files",
+        "cert": "",
+        "key": "",
+        "p12": "",
+        "p12name": "",
+        "ca": "/certs/ca.crt",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "mosquitto",
+        "verifyservercert": true,
+        "alpnprotocol": "",
+        "certEnv": "",
+        "keyEnv": "",
+        "caEnv": ""
+    },
+    {
+        "id": "dd9cd073fcead201",
+        "type": "mqtt-broker",
+        "name": "myBroker",
+        "broker": "mosquitto",
+        "port": "8883",
+        "tls": "9cebd89f8596dde7",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "5987c91cde34b343",
+        "type": "inject",
+        "z": "24ed57a25ec6b071",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 260,
+        "y": 260,
+        "wires": [
+            [
+                "ee6491fb6c669293"
+            ]
+        ]
+    },
+    {
+        "id": "ee6491fb6c669293",
+        "type": "function",
+        "z": "24ed57a25ec6b071",
+        "name": "Generate Payload",
+        "func": "msg.payload = JSON.stringify({\n    deviceId: \"sensor-test\",\n    temperature: 24.5,\n    timestamp: new Date().toISOString()\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 260,
+        "wires": [
+            [
+                "63d1e31822716d6c"
+            ]
+        ]
+    },
+    {
+        "id": "63d1e31822716d6c",
+        "type": "mqtt out",
+        "z": "24ed57a25ec6b071",
+        "name": "MQQT Out",
+        "topic": "iot/sensors/temperature",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "dd9cd073fcead201",
+        "x": 770,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "9574a8461e41e5dc",
+        "type": "mqtt in",
+        "z": "24ed57a25ec6b071",
+        "name": "MQTT In",
+        "topic": "iot/sensors/temperature",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "dd9cd073fcead201",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 240,
+        "y": 360,
+        "wires": [
+            [
+                "ebbf2dad354ef9b4"
+            ]
+        ]
+    },
+    {
+        "id": "ebbf2dad354ef9b4",
+        "type": "debug",
+        "z": "24ed57a25ec6b071",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 460,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "a1a5923262510689",
+        "type": "inject",
+        "z": "5099a141e37954af",
+        "name": "Start Generator",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 140,
+        "wires": [
+            [
+                "0232557883e85893"
+            ]
+        ]
+    },
+    {
+        "id": "0232557883e85893",
+        "type": "function",
+        "z": "5099a141e37954af",
+        "name": "Generate Measurement",
+        "func": "// Numer sekwencyjny (zapisany w kontekście węzła)\nvar seq = context.get('sequence') || 0;\nseq += 1;\ncontext.set('sequence', seq);\n\n// Symulacja wartości licznika (40–80)\nvar value = +(40 + Math.random() * 40).toFixed(2);\n\nmsg.payload = {\n    deviceId: \"meter-001\",\n    sequence: seq,\n    value: value,\n    timestamp: Date.now()\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 140,
+        "wires": [
+            [
+                "3615cd83e0ed948b",
+                "7efd2ea1d5c82bf2",
+                "6132961324bec097"
+            ]
+        ]
+    },
+    {
+        "id": "3615cd83e0ed948b",
+        "type": "debug",
+        "z": "5099a141e37954af",
+        "name": "Debug Generator",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 680,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "7efd2ea1d5c82bf2",
+        "type": "function",
+        "z": "5099a141e37954af",
+        "name": "Prepare to save",
+        "func": "// Zamiana obiektu na linię tekstu (JSON Lines)\nmsg.payload = JSON.stringify(msg.payload) + \"\\n\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 670,
+        "y": 240,
+        "wires": [
+            [
+                "5260c0b83d2dc21e"
+            ]
+        ]
+    },
+    {
+        "id": "5260c0b83d2dc21e",
+        "type": "file",
+        "z": "5099a141e37954af",
+        "name": "Save to file",
+        "filename": "C:\\pomiary.jsonl",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 890,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "6132961324bec097",
+        "type": "mqtt out",
+        "z": "5099a141e37954af",
+        "name": "MQTT Out",
+        "topic": "iot/sensors/energy",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "dd9cd073fcead201",
+        "x": 710,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "bb7af6a9dfa1976b",
+        "type": "mqtt in",
+        "z": "5099a141e37954af",
+        "name": "MQTT In",
+        "topic": "iot/sensors/energy",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "dd9cd073fcead201",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 480,
+        "y": 340,
+        "wires": [
+            [
+                "453bf77f1d45132c"
+            ]
+        ]
+    },
+    {
+        "id": "453bf77f1d45132c",
+        "type": "debug",
+        "z": "5099a141e37954af",
+        "name": "MQTT Debug",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 340,
+        "wires": []
+    }
+]
