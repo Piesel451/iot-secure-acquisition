@@ -1,0 +1,16 @@
+# Node-RED
+node-red/data/*
+!node-red/data/flows.json
+!node-red/data/package.json
+!node-red/data/package-lock.json
+
+# Certyfikaty TLS
+mosquitto/certs/*
+!mosquitto/certs/generate.sh
+
+mosquitto/data/
+mosquitto/log/
+
+.env
+.env.*
+!.env.example

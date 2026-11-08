@@ -1,0 +1,36 @@
+services:
+  cert-generator:
+    image: alpine/openssl:latest
+    entrypoint: ["sh", "/certs/generate.sh"]
+    working_dir: /certs
+    volumes:
+      - ./mosquitto/certs:/certs
+    profiles:
+      - setup
+
+  node-red:
+    image: nodered/node-red:latest
+    container_name: iot-node-red
+    ports:
+      - "127.0.0.1:1880:1880"
+    volumes:
+      - ./node-red/data:/data
+    depends_on:
+      - mosquitto
+    networks:
+      - iot-network
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-mosquitto
+    ports:
+      - "127.0.0.1:8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
+    networks:
+      - iot-network
+
+networks:
+  iot-network:
+    driver: bridge
