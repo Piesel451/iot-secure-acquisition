@@ -8,6 +8,24 @@ services:
     profiles:
       - setup
 
+  mqtt-init:
+    image: eclipse-mosquitto:2
+    user: "0:0" #jako root
+    entrypoint: ["/bin/sh", "-c"] 
+    command: 
+    - |
+      if [ ! -f /mosquitto/config/passwords.txt ]; then
+        mosquitto_passwd -b -c \
+          /mosquitto/config/passwords.txt \
+          node-red "$$MQTT_PASSWORD"
+        chmod 644 /mosquitto/config/passwords.txt
+      fi
+    environment:
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:rw
+    restart: "no"
+
   node-red:
     image: nodered/node-red:latest
     container_name: iot-node-red
@@ -29,6 +47,7 @@ services:
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
       - ./mosquitto/certs:/mosquitto/certs:ro
+      - ./mosquitto/entrypoint.sh:/entrypoint.sh:ro
     networks:
       - iot-network
 

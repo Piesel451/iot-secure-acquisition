@@ -23,7 +23,13 @@ W terminalu w głównym katalogu projektu:
 docker compose run --rm cert-generator
 ```
 
+Następnie należy utworzyć użytkownika w kontenerze korzystając z serwisu:
+```
+docker compose run --rm mqtt-init
+```
+W kontenerze mosquitto powstanie użtkownik "node-red" z hasłem podanym w .env
 
+Następnie należy uruchomić kontenery:
 ```powershell
 docker compose up -d
 ```

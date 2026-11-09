@@ -12,6 +12,9 @@ mosquitto/certs/*
 mosquitto/data/
 mosquitto/log/
 
+# MQTT credentials
+mosquitto/config/passwords.txt
+
 # Generated measurements
 *.jsonl
 
@@ -19,3 +22,4 @@ mosquitto/log/
 .env
 .env.*
 !.env.example
+!.example.env
