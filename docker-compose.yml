@@ -47,7 +47,6 @@ services:
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
       - ./mosquitto/certs:/mosquitto/certs:ro
-      - ./mosquitto/entrypoint.sh:/entrypoint.sh:ro
     networks:
       - iot-network
 
