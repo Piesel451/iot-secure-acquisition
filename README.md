@@ -80,6 +80,7 @@ docker compose restart mosquitto
 ## Plan rozwoju
 1. Endpoint REST API zabezpieczony HTTPS.
 2. Uwierzytelnianie, kontrola dostępu i walidacja danych.
-3. Testy bezpieczeństwa, wydajności i niezawodności MQTT + TLS oraz HTTPS.
-4. Rozszerzenie o CoAP + DTLS i porównanie trzech rozwiązań.
+3. Testy metryk MQTT + TLS i HTTPS.
+4. Rozszerzenie o CoAP + DTLS i porównanie metryk trzech rozwiązań.
 
+> Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880.
