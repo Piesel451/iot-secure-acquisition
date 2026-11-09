@@ -23,7 +23,13 @@ W terminalu w głównym katalogu projektu:
 docker compose run --rm cert-generator
 ```
 
+Następnie należy utworzyć użytkownika w kontenerze korzystając z serwisu:
+```
+docker compose run --rm mqtt-init
+```
+W kontenerze mosquitto powstanie użtkownik "node-red" z hasłem podanym w .env
 
+Następnie należy uruchomić kontenery:
 ```powershell
 docker compose up -d
 ```
@@ -72,12 +78,8 @@ docker compose restart mosquitto
 ```
 
 ## Plan rozwoju
+1. Endpoint REST API zabezpieczony HTTPS.
+2. Uwierzytelnianie, kontrola dostępu i walidacja danych.
+3. Testy bezpieczeństwa, wydajności i niezawodności MQTT + TLS oraz HTTPS.
+4. Rozszerzenie o CoAP + DTLS i porównanie trzech rozwiązań.
 
-1. Generator pomiarów w Node-RED.
-2. Broker Mosquitto z TLS i transmisja MQTT.
-3. Endpoint REST API zabezpieczony HTTPS.
-4. Uwierzytelnianie, kontrola dostępu i walidacja danych.
-5. Testy bezpieczeństwa, wydajności i niezawodności MQTT + TLS oraz HTTPS.
-6. Rozszerzenie o CoAP + DTLS i porównanie trzech rozwiązań.
-
-> Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880. HTTPS wymaga osobnej konfiguracji TLS lub reverse proxy. Przed udostępnieniem środowiska poza komputer lokalny należy również skonfigurować uwierzytelnianie i uprawnienia dostępu.
