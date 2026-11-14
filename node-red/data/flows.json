@@ -15,6 +15,14 @@
         "info": "Generator pomiarów z inteligentnego licznika energii + zapis do pliku"
     },
     {
+        "id": "0a803242a5030687",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
         "id": "9cebd89f8596dde7",
         "type": "tls-config",
         "name": "MosquittoTLS",
@@ -65,6 +73,20 @@
         "willMsg": {},
         "userProps": "",
         "sessionExpiry": ""
+    },
+    {
+        "id": "broker_local",
+        "type": "mqtt-broker",
+        "name": "Lokalny MQTT",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true
     },
     {
         "id": "5987c91cde34b343",
@@ -326,6 +348,112 @@
         "statusType": "auto",
         "x": 660,
         "y": 340,
+        "wires": []
+    },
+    {
+        "id": "inject_sim",
+        "type": "inject",
+        "z": "0a803242a5030687",
+        "name": "Symuluj czujnik (24.5°C)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"temperature\": 24.5, \"humidity\": 55}",
+        "payloadType": "json",
+        "x": 530,
+        "y": 160,
+        "wires": [
+            [
+                "mqtt_out_sim"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_out_sim",
+        "type": "mqtt out",
+        "z": "0a803242a5030687",
+        "name": "Wyślij jako Zigbee2MQTT",
+        "topic": "zigbee2mqtt/czujnik_salon",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker_local",
+        "x": 800,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "mqtt_in_sim",
+        "type": "mqtt in",
+        "z": "0a803242a5030687",
+        "name": "Odbierz z czujnika",
+        "topic": "zigbee2mqtt/czujnik_salon",
+        "qos": "2",
+        "datatype": "json",
+        "broker": "broker_local",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 520,
+        "y": 280,
+        "wires": [
+            [
+                "switch_temp"
+            ]
+        ]
+    },
+    {
+        "id": "switch_temp",
+        "type": "switch",
+        "z": "0a803242a5030687",
+        "name": "Temp > 24°C?",
+        "property": "payload.temperature",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "gt",
+                "v": "24",
+                "vt": "num"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 730,
+        "y": 280,
+        "wires": [
+            [
+                "debug_alarm"
+            ]
+        ]
+    },
+    {
+        "id": "debug_alarm",
+        "type": "debug",
+        "z": "0a803242a5030687",
+        "name": "Alarm temperatury!",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 940,
+        "y": 280,
         "wires": []
     }
 ]
