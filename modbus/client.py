@@ -1,10 +1,22 @@
+import ssl
 import time
-from pymodbus.client import ModbusTcpClient
+from pymodbus.client import ModbusTlsClient
 
 HOST = "modbus-server"
-PORT = 502
+PORT = 802
 
-client = ModbusTcpClient(host=HOST, port=PORT)
+tls_context = ssl.create_default_context(
+    ssl.Purpose.SERVER_AUTH,
+    cafile="/certs/ca.crt"
+)
+tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+tls_context.check_hostname = False #remove later and look for workarounds this is not safe
+
+client = ModbusTlsClient(
+    host=HOST,
+    port=PORT,
+    sslctx=tls_context
+)
 
 try:
     if not client.connect():

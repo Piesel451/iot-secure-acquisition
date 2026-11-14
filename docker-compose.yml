@@ -56,15 +56,22 @@ services:
     build: ./modbus
     image: iot-modbus
     command: python server.py
+    user: "1000:1000"
     networks:
       - iot-network
+    volumes:
+      - ./certs/modbus/server.crt:/certs/server.crt:ro
+      - ./certs/modbus/server.key:/certs/server.key:ro
 
   modbus-client:
     build: ./modbus
     image: iot-modbus
     command: python client.py
+    user: "1000:1000"
     depends_on:
       - modbus-server
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
     networks:
       - iot-network
 
