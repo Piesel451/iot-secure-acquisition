@@ -52,6 +52,22 @@ services:
     networks:
       - iot-network
 
+  modbus-server:
+    build: ./modbus
+    image: iot-modbus
+    command: python server.py
+    networks:
+      - iot-network
+
+  modbus-client:
+    build: ./modbus
+    image: iot-modbus
+    command: python client.py
+    depends_on:
+      - modbus-server
+    networks:
+      - iot-network
+
 networks:
   iot-network:
     driver: bridge

@@ -6,11 +6,18 @@ Projekt służący do symulacji akwizycji danych z urządzeń IoT oraz porównan
 
 ```text
 iot-secure-acquisition/
-  docker-compose.yml
+  compose.yaml
+  .env
   certs/
     generate.sh
-    ca/                # ca.crt, ca.key, ca.srl
-    mqtt/              # server.crt, server.key
+    ca/                 # ca.crt, ca.key, ca.srl
+    mqtt/               # server.crt, server.key
+    modbus/             # certyfikaty Modbus (planowane)
+  modbus/
+    Dockerfile
+    requirements.txt
+    server.py
+    client.py
   mosquitto/config/
   node-red/data/
 ```
@@ -23,7 +30,7 @@ W terminalu w głównym katalogu projektu:
 docker compose run --rm cert-generator
 ```
 
-Następnie należy utworzyć użytkownika w kontenerze korzystając z serwisu:
+Następnie należy utworzyć użytkownika MQTT korzystając z serwisu:
 ```
 docker compose run --rm mqtt-init
 ```
@@ -31,9 +38,13 @@ W kontenerze mosquitto powstanie użtkownik "node-red" z hasłem podanym w .env
 
 Następnie należy uruchomić kontenery:
 ```powershell
-docker compose up -d
+docker compose up -d --build
 ```
 
+Przy kolejnych uruchomieniach, jeśli nie zmieniano kodu Modbus ani Dockerfile, wystarczy:
+```
+docker compose up -d
+```
 Sprawdzenie statusu usług:
 
 ```powershell
@@ -99,9 +110,4 @@ oraz klucz i certyfikat MQTT. Po regeneracji klienci muszą korzystać z nowego
 Nie uruchamiaj kilku generatorów jednocześnie.
 
 `ca.key` jest dostępny wyłącznie dla jednorazowego generatora (profil `setup`),
-nigdy dla działających kontenerów usług. Mosquitto otrzymuje publiczny certyfikat
-CA oraz własny certyfikat i klucz. Node-RED otrzymuje tylko publiczny certyfikat
-CA pod `/certs/ca/ca.crt`. Montowania usług są tylko do odczytu.
-MQTT nadal wymaga loginu i hasła, a Node-RED weryfikuje certyfikat brokera.
-Klucze i wygenerowane pliki TLS są ignorowane przez Git. Przechowuj bezpieczną
-kopię CA poza repozytorium.
+nigdy dla działających kontenerów usług.
