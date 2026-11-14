@@ -6,7 +6,11 @@ node-red/data/*
 
 # TLS certificates
 mosquitto/certs/*
-!mosquitto/certs/generate.sh
+certs/**/*.key
+certs/**/*.crt
+certs/**/*.csr
+certs/**/*.srl
+certs/**/*.ext
 
 # Mosquitto runtime
 mosquitto/data/

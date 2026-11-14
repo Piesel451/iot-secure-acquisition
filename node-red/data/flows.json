@@ -31,7 +31,7 @@
         "key": "",
         "p12": "",
         "p12name": "",
-        "ca": "/certs/ca.crt",
+        "ca": "/certs/ca/ca.crt",
         "certname": "",
         "keyname": "",
         "caname": "",
