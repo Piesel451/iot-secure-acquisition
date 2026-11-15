@@ -20,7 +20,6 @@ class ModbusSSLContext(ssl.SSLContext):
 tls_context = ModbusSSLContext(ssl.PROTOCOL_TLS_CLIENT)
 tls_context.load_verify_locations(cafile="/certs/ca.crt")
 tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
-# tls_context.check_hostname = False #remove later and look for workarounds this is not safe
 
 client = ModbusTlsClient(
     host=HOST,
