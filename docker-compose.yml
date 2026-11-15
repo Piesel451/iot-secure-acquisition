@@ -4,15 +4,15 @@ services:
     entrypoint: ["sh", "/certs/generate.sh"]
     working_dir: /certs
     volumes:
-      - ./mosquitto/certs:/certs
+      - ./certs:/certs
     profiles:
       - setup
 
   mqtt-init:
     image: eclipse-mosquitto:2
     user: "0:0" #jako root
-    entrypoint: ["/bin/sh", "-c"] 
-    command: 
+    entrypoint: ["/bin/sh", "-c"]
+    command:
     - |
       if [ ! -f /mosquitto/config/passwords.txt ]; then
         mosquitto_passwd -b -c \
@@ -33,7 +33,7 @@ services:
       - "127.0.0.1:1880:1880"
     volumes:
       - ./node-red/data:/data
-      - ./mosquitto/certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/ca/ca.crt:/certs/ca/ca.crt:ro
     depends_on:
       - mosquitto
     networks:
@@ -46,7 +46,32 @@ services:
       - "127.0.0.1:8883:8883"
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
-      - ./mosquitto/certs:/mosquitto/certs:ro
+      - ./certs/ca/ca.crt:/mosquitto/certs/ca.crt:ro
+      - ./certs/mqtt/server.crt:/mosquitto/certs/mqtt/server.crt:ro
+      - ./certs/mqtt/server.key:/mosquitto/certs/mqtt/server.key:ro
+    networks:
+      - iot-network
+
+  modbus-server:
+    build: ./modbus
+    image: iot-modbus
+    command: python server.py
+    user: "1000:1000"
+    networks:
+      - iot-network
+    volumes:
+      - ./certs/modbus/server.crt:/certs/server.crt:ro
+      - ./certs/modbus/server.key:/certs/server.key:ro
+
+  modbus-client:
+    build: ./modbus
+    image: iot-modbus
+    command: python client.py
+    user: "1000:1000"
+    depends_on:
+      - modbus-server
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
     networks:
       - iot-network
 

@@ -6,24 +6,31 @@ Projekt służący do symulacji akwizycji danych z urządzeń IoT oraz porównan
 
 ```text
 iot-secure-acquisition/
-├── docker-compose.yml       # Definicja usług i sieci Docker
-├── mosquitto/
-│   ├── config/
-│   │   └── mosquitto.conf   # Konfiguracja brokera MQTT
-│   └── certs/               # Certyfikaty TLS (tworzone lokalnie)
-└── node-red/
-    └── data/                # Dane i ustawienia Node-RED
+  compose.yaml
+  .env
+  certs/
+    generate.sh
+    ca/                 # ca.crt, ca.key, ca.srl
+    mqtt/               # server.crt, server.key
+    modbus/             # certyfikaty Modbus (planowane)
+  modbus/
+    Dockerfile
+    requirements.txt
+    server.py
+    client.py
+  mosquitto/config/
+  node-red/data/
 ```
 
 ## Uruchomienie
-Przed pierwszym uruchomieniem należy wygenerować certyfikaty TLS i umieścić je w `mosquitto/certs/`
+Przed pierwszym uruchomieniem należy wygenerować certyfikaty TLS i umieścić je w `certs/ca/` i `certs/mqtt/`
 
 W terminalu w głównym katalogu projektu:
 ```
 docker compose run --rm cert-generator
 ```
 
-Następnie należy utworzyć użytkownika w kontenerze korzystając z serwisu:
+Następnie należy utworzyć użytkownika MQTT korzystając z serwisu:
 ```
 docker compose run --rm mqtt-init
 ```
@@ -31,9 +38,13 @@ W kontenerze mosquitto powstanie użtkownik "node-red" z hasłem podanym w .env
 
 Następnie należy uruchomić kontenery:
 ```powershell
-docker compose up -d
+docker compose up -d --build
 ```
 
+Przy kolejnych uruchomieniach, jeśli nie zmieniano kodu Modbus ani Dockerfile, wystarczy:
+```
+docker compose up -d
+```
 Sprawdzenie statusu usług:
 
 ```powershell
@@ -84,3 +95,19 @@ docker compose restart mosquitto
 4. Rozszerzenie o CoAP + DTLS i porównanie metryk trzech rozwiązań.
 
 > Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880.
+
+## Wspólny urząd CA
+
+Projekt używa jednego współdzielonego, samopodpisanego urzędu CA
+(`certs/ca/`) do podpisywania certyfikatów usług. Obecnie generator obsługuje
+tylko MQTT (`certs/mqtt/`). Przyszłe usługi, np. Modbus Security i HTTPS,
+otrzymają osobne katalogi pod `certs/` i certyfikaty podpisane przez to samo CA.
+
+Każde uruchomienie `certs/generate.sh` generuje od nowa i nadpisuje CA
+oraz klucz i certyfikat MQTT. Po regeneracji klienci muszą korzystać z nowego
+`ca.crt`. Odtwórz kontenery, aby wczytały nowe pliki:
+`docker compose up -d --force-recreate mosquitto node-red`.
+Nie uruchamiaj kilku generatorów jednocześnie.
+
+`ca.key` jest dostępny wyłącznie dla jednorazowego generatora (profil `setup`),
+nigdy dla działających kontenerów usług.
