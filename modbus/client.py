@@ -5,12 +5,22 @@ from pymodbus.client import ModbusTlsClient
 HOST = "modbus-server"
 PORT = 802
 
-tls_context = ssl.create_default_context(
-    ssl.Purpose.SERVER_AUTH,
-    cafile="/certs/ca.crt"
-)
+class ModbusSSLContext(ssl.SSLContext):
+    def wrap_socket(self, sock, server_side=False, **kwargs):
+        if not server_side:
+            kwargs["server_hostname"] = HOST
+
+        return super().wrap_socket(
+            sock,
+            server_side=server_side,
+            **kwargs
+        )
+
+
+tls_context = ModbusSSLContext(ssl.PROTOCOL_TLS_CLIENT)
+tls_context.load_verify_locations(cafile="/certs/ca.crt")
 tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
-tls_context.check_hostname = False #remove later and look for workarounds this is not safe
+# tls_context.check_hostname = False #remove later and look for workarounds this is not safe
 
 client = ModbusTlsClient(
     host=HOST,
