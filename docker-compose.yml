@@ -30,8 +30,6 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: iot-mosquitto
-    ports:
-      - "127.0.0.1:8883:8883"
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
       - ./certs/ca/ca.crt:/mosquitto/certs/ca.crt:ro
@@ -60,6 +58,54 @@ services:
       - modbus-server
     volumes:
       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+    networks:
+      - iot-network
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
+    container_name: iot-redpanda
+    command:
+      - redpanda
+      - start
+      - --mode dev-container
+      - --smp 1
+      - --memory 512M
+      - --kafka-addr internal://0.0.0.0:${REDPANDA_PORT}
+      - --advertise-kafka-addr internal://${REDPANDA_HOST}:${REDPANDA_PORT}
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - iot-network
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v2.8.2
+    container_name: iot-redpanda-console
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_BROKERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    networks:
+      - iot-network
+
+  generator:
+    build: ./generator
+    image: iot-generator
+    container_name: iot-generator
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS}
+      SENSOR_ID: ${SENSOR_ID}
+    depends_on:
+      redpanda:
+        condition: service_healthy
     networks:
       - iot-network
 
