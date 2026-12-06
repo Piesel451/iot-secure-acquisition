@@ -15,6 +15,10 @@ iot-secure-acquisition/
 │   ├── mqtt/
 │   ├── modbus/
 │   └── rest/
+├── generator/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── generator.py
 ├── modbus/
 │   ├── Dockerfile
 │   ├── requirements.txt
@@ -60,6 +64,8 @@ docker compose ps
 docker compose logs -f
 ```
 
+Podgląd topiców i wiadomości (Redpanda Console) dostępny jest pod adresem: **http://localhost:8080**
+
 ## Zatrzymywanie
 
 ```bash
@@ -73,6 +79,13 @@ docker compose down    # Usunięcie kontenerów i sieci
 Projekt wykorzystuje wspólny urząd certyfikacji (CA) do podpisywania certyfikatów poszczególnych usług.
 
 Certyfikaty przechowywane są w katalogu `certs/`. Ponowne uruchomienie generatora nadpisuje dotychczasowe certyfikaty.
+
+## Redpanda / Kafka API
+
+Projekt wykorzystuje **Redpande** - lekki broker w 100% kompatybilny z API Apache Kafka jako centralną szynę zdarzeń:
+
+- `sim.sensors` — wspólny strumień wygenerowanych pomiarów z serwisu `generator/` (JSON: `sensorId`, `seq`, `temperature`, `humidity`, `timestamp`).
+- `iot.ingested` — docelowy topic zbiorczy, na który będą trafiać odebrane pomiary z poszczególnych protokołów (MQTT, Modbus, REST).
 
 ## Plan rozwoju
 
