@@ -22,14 +22,14 @@ iot-secure-acquisition/
 │   └── client.py
 ├── mosquitto/
 │   └── config/
-├── node-red/
-│   └── data/
 └── rest/
 ```
 
 ## Uruchomienie
 
-Przed pierwszym uruchomieniem należy wygenerować certyfikaty TLS:
+Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projekty plik `.env` na podstawie przykłądowych wartosci z `.example.env`.
+
+Następnie należy wygenerować certyfikaty TLS:
 
 ```bash
 docker compose run --rm cert-generator
@@ -60,8 +60,6 @@ docker compose ps
 docker compose logs -f
 ```
 
-Node-RED dostępny jest pod adresem: **http://localhost:1880**
-
 ## Zatrzymywanie
 
 ```bash
@@ -81,5 +79,5 @@ Certyfikaty przechowywane są w katalogu `certs/`. Ponowne uruchomienie generato
 1. **MQTT + TLS (+ ACL / opcjonalnie mTLS ale raczej nie)** — zabezpieczona komunikacja w modelu Publish/Subscribe z brokerem Mosquitto.
 2. **Modbus/TLS + mTLS** — zabezpieczony cykliczny odczyt danych z rejestrów urządzeń. (mTLS obowiazkowo - Modbus nie ma mechanizmu login/hasło — bez mTLS każdy w sieci może połączyć się z serwerem i odczytać rejestry)
 3. **REST API + HTTPS (+ API Key / walidacja)** — komunikacja w modelu Request/Response (w FastAPI).
-4. **Centralizacja danych (Kafka / Redpanda)** — zastąpienie Node-REDa jednym wspólnym generatorem pomiarów w Pythonie oraz centralną szyną zdarzeń Kafka (lub lekką Redpandą), aby wszystkie protokoły pracowały na identycznym strumieniu danych i przekazywały wyniki w jedno miejsce.
+4. **Centralizacja danych (Kafka / Redpanda)** — jeden wspólny generator pomiarów w Pythonie oraz centralna szyna zdarzeń Kafka (lub lekka Redpanda), aby wszystkie protokoły pracowały na identycznym strumieniu danych i przekazywały wyniki w jedno miejsce.
 5. **Testy bezpieczeństwa i pentesty z LLM** — porównanie mechanizmów bezpieczeństwa i wydajności wybranych protokołów oraz 2–3 kontrolowane eksperymenty w izolowanej sieci Docker, w których agent LLM audytuje wersję podatną i utwardzoną środowiska (m.in. słabe CA / MITM, brak mTLS i ACL, podatność warstwy aplikacyjnej w REST).

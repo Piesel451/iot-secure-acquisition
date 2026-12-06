@@ -17,27 +17,15 @@ services:
       if [ ! -f /mosquitto/config/passwords.txt ]; then
         mosquitto_passwd -b -c \
           /mosquitto/config/passwords.txt \
-          node-red "$$MQTT_PASSWORD"
+          "$$MQTT_USER" "$$MQTT_PASSWORD"
         chmod 644 /mosquitto/config/passwords.txt
       fi
     environment:
+      MQTT_USER: ${MQTT_USER}
       MQTT_PASSWORD: ${MQTT_PASSWORD}
     volumes:
       - ./mosquitto/config:/mosquitto/config:rw
     restart: "no"
-
-  node-red:
-    image: nodered/node-red:latest
-    container_name: iot-node-red
-    ports:
-      - "127.0.0.1:1880:1880"
-    volumes:
-      - ./node-red/data:/data
-      - ./certs/ca/ca.crt:/certs/ca/ca.crt:ro
-    depends_on:
-      - mosquitto
-    networks:
-      - iot-network
 
   mosquitto:
     image: eclipse-mosquitto:2
