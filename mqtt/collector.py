@@ -50,21 +50,16 @@ def main() -> None:
         received_dt = datetime.now(timezone.utc)
         data = json.loads(msg.payload.decode("utf-8"))
 
-        latency_ms = None
-        if "timestamp" in data:
-            sent_dt = datetime.fromisoformat(data["timestamp"])
-            latency_ms = round((received_dt - sent_dt).total_seconds() * 1000, 2)
-
         ingested = {
             "protocol": "mqtt",
-            **data,
+            "temperature": data.get("temperature"),
+            "humidity": data.get("humidity"),
             "receivedAt": received_dt.isoformat(),
-            "latencyMs": latency_ms,
         }
         producer.send(KAFKA_OUTPUT_TOPIC, value=ingested)
         producer.flush()
-        print(f"Ingested seq={data.get('seq')} latency={latency_ms}ms -> {KAFKA_OUTPUT_TOPIC}", flush=True)
-
+        print(f"Ingested {ingested} -> {KAFKA_OUTPUT_TOPIC}", flush=True)
+        
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="iot-mqtt-collector")
     client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
     client.tls_set(ca_certs=CA_CERT, certfile=CLIENT_CERT, keyfile=CLIENT_KEY, tls_version=ssl.PROTOCOL_TLS_CLIENT) #TLS 1.3 domyślnie

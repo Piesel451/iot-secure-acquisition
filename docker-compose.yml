@@ -120,6 +120,8 @@ services:
       CA_CERT: /certs/ca.crt
       SERVER_CERT: /certs/server.crt
       SERVER_KEY: /certs/server.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
 
   modbus-client:
     build: ./modbus
@@ -140,6 +142,9 @@ services:
       CA_CERT: /certs/ca.crt
       CLIENT_CERT: /certs/client.crt
       CLIENT_KEY: /certs/client.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
+
 
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
