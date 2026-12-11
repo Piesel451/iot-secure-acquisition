@@ -16,7 +16,12 @@ MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "iot/sensors/telemetry")
 MQTT_USER = os.getenv("MQTT_USER", "mqtt-collector")
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "")
+
 CA_CERT = os.getenv("CA_CERT", "/certs/ca.crt")
+
+CLIENT_CERT = os.getenv("CLIENT_CERT", "/certs/client.crt")
+CLIENT_KEY = os.getenv("CLIENT_KEY", "/certs/client.key")
+
 
 
 def create_producer() -> KafkaProducer:
@@ -62,7 +67,7 @@ def main() -> None:
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="iot-mqtt-collector")
     client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
-    client.tls_set(ca_certs=CA_CERT, tls_version=ssl.PROTOCOL_TLS_CLIENT)
+    client.tls_set(ca_certs=CA_CERT, certfile=CLIENT_CERT, keyfile=CLIENT_KEY, tls_version=ssl.PROTOCOL_TLS_CLIENT) #TLS 1.3 domyślnie
     client.tls_insecure_set(False)
     client.on_connect = on_connect
     client.on_message = on_message
