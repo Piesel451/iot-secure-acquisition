@@ -1,41 +1,37 @@
 #!/bin/sh
 set -e
 cd /certs
+mkdir -p ca mqtt modbus rest
+chown 1000:1000 ca mqtt modbus rest
+#ca
+step certificate create "IoT Lab CA" ca/ca.crt ca/ca.key \
+  --profile root-ca --no-password --insecure
 
-mkdir -p ca mqtt modbus
-
-openssl req -x509 -newkey rsa:3072 -sha256 -days 365 -nodes \
-  -keyout ca/ca.key -out ca/ca.crt -subj "/CN=IoT Lab CA" \
-  -addext "basicConstraints=critical,CA:TRUE" \
-  -addext "keyUsage=critical,keyCertSign,cRLSign"
+chown 1000:1000 ca/ca.crt ca/ca.key 
+chmod 644 ca/ca.crt
 chmod 600 ca/ca.key
 
-
 #mqtt
-openssl req -new -newkey rsa:3072 -nodes \
-  -keyout mqtt/server.key -out mqtt/server.csr -subj "/CN=mosquitto"
+step certificate create "mosquitto" mqtt/server.crt mqtt/server.key \
+  --ca ca/ca.crt --ca-key ca/ca.key \
+  --san mosquitto --san localhost --san 127.0.0.1 \
+  --not-after 8760h \
+  --no-password --insecure
 
-printf 'subjectAltName=DNS:mosquitto,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' > mqtt/server.ext
-
-openssl x509 -req -in mqtt/server.csr -CA ca/ca.crt -CAkey ca/ca.key \
-  -CAserial ca/ca.srl -CAcreateserial -out mqtt/server.crt \
-  -days 365 -sha256 -extfile mqtt/server.ext
-
-chown 1883:1883 mqtt/server.key
+chown 1883:1883 mqtt/server.key mqtt/server.crt #uzytkownik mosquitto
+chmod 644 mqtt/server.crt
 chmod 600 mqtt/server.key
 echo "MQTT TLS certificates ready"
 
 #modbus
-openssl req -new -newkey rsa:3072 -nodes \
-  -keyout modbus/server.key -out modbus/server.csr -subj "/CN=pymodbus"
+step certificate create "pymodbus" modbus/server.crt modbus/server.key \
+  --ca ca/ca.crt --ca-key ca/ca.key \
+  --san modbus-server --san localhost --san 127.0.0.1 \
+  --not-after 8760h \
+  --no-password --insecure
 
-printf 'subjectAltName=DNS:modbus-server,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' > modbus/server.ext
-
-openssl x509 -req -in modbus/server.csr -CA ca/ca.crt -CAkey ca/ca.key \
-  -CAserial ca/ca.srl -CAcreateserial -out modbus/server.crt \
-  -days 365 -sha256 -extfile modbus/server.ext
-
-chown 1000:1000 modbus/server.key
+chown 1000:1000 modbus/server.key modbus/server.crt #uzytkownik startowy
+chmod 644 modbus/server.crt
 chmod 600 modbus/server.key
 echo "MODBUS TLS certificates ready"
 
