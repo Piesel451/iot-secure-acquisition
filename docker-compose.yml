@@ -1,6 +1,7 @@
 services:
   cert-generator:
-    image: alpine/openssl:latest
+    image: smallstep/step-cli:latest
+    user: "0:0"
     entrypoint: ["sh", "/certs/generate.sh"]
     working_dir: /certs
     volumes:
@@ -15,14 +16,17 @@ services:
     command:
     - |
       if [ ! -f /mosquitto/config/passwords.txt ]; then
-        mosquitto_passwd -b -c \
-          /mosquitto/config/passwords.txt \
-          "$$MQTT_USER" "$$MQTT_PASSWORD"
-        chmod 644 /mosquitto/config/passwords.txt
+        mosquitto_passwd -b -c /mosquitto/config/passwords.txt mqtt-publisher "$$MQTT_PUBLISHER_PASSWORD"
+        mosquitto_passwd -b /mosquitto/config/passwords.txt mqtt-collector "$$MQTT_COLLECTOR_PASSWORD"
+        chown 1883:1883 /mosquitto/config/passwords.txt
+        chmod 600 /mosquitto/config/passwords.txt
       fi
+
+      chown 1000:1883 /mosquitto/config/acl.conf
+      chmod 640 /mosquitto/config/acl.conf
     environment:
-      MQTT_USER: ${MQTT_USER}
-      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_PUBLISHER_PASSWORD: ${MQTT_PUBLISHER_PASSWORD}
+      MQTT_COLLECTOR_PASSWORD: ${MQTT_COLLECTOR_PASSWORD}
     volumes:
       - ./mosquitto/config:/mosquitto/config:rw
     restart: "no"
@@ -35,6 +39,59 @@ services:
       - ./certs/ca/ca.crt:/mosquitto/certs/ca.crt:ro
       - ./certs/mqtt/server.crt:/mosquitto/certs/mqtt/server.crt:ro
       - ./certs/mqtt/server.key:/mosquitto/certs/mqtt/server.key:ro
+    depends_on:
+      mqtt-init:
+        condition: service_completed_successfully
+    networks:
+      - iot-network
+
+  mqtt-publisher:
+    build: ./mqtt
+    image: iot-mqtt
+    container_name: iot-mqtt-publisher
+    command: python publisher.py
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_TOPIC: ${MQTT_TOPIC}
+      MQTT_USER: mqtt-publisher
+      MQTT_PASSWORD: ${MQTT_PUBLISHER_PASSWORD}
+      CA_CERT: /certs/ca.crt
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      mosquitto:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
+    networks:
+      - iot-network
+
+  mqtt-collector:
+    build: ./mqtt
+    image: iot-mqtt
+    container_name: iot-mqtt-collector
+    command: python collector.py
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_TOPIC: ${MQTT_TOPIC}
+      MQTT_USER: mqtt-collector
+      MQTT_PASSWORD: ${MQTT_COLLECTOR_PASSWORD}
+      CA_CERT: /certs/ca.crt
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      mosquitto:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
     networks:
       - iot-network
 
