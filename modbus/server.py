@@ -1,3 +1,4 @@
+import os
 import ssl
 
 from pymodbus.server import StartTlsServer
@@ -7,8 +8,14 @@ from pymodbus.datastore import (
     ModbusSequentialDataBlock,
 )
 
-HOST = "0.0.0.0"
-PORT = 802
+MODBUS_LISTEN_HOST = os.getenv("MODBUS_LISTEN_HOST", "0.0.0.0") 
+MODBUS_PORT = int(os.getenv("MODBUS_PORT", "802"))
+
+CA_CERT = os.getenv("CA_CERT", "/certs/ca.crt")
+
+SERVER_CERT = os.getenv("SERVER_CERT", "/certs/server.crt")
+SERVER_KEY = os.getenv("SERVER_KEY", "/certs/server.key")
+
 
 registers = ModbusSequentialDataBlock(1, [2305, 523, 1205])
 device = ModbusDeviceContext(hr=registers)
@@ -20,18 +27,15 @@ context = ModbusServerContext(
 
 # TLS config
 tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
-# tls_context.verify_mode = ssl.CERT_REQUIRED #add when client certs are generated and configured to use mTLS
-
-tls_context.load_cert_chain(
-    certfile="/certs/server.crt",
-    keyfile="/certs/server.key"
-)
+tls_context.minimum_version = ssl.TLSVersion.TLSv1_3
+tls_context.verify_mode = ssl.CERT_REQUIRED
+tls_context.load_verify_locations(cafile=CA_CERT)
+tls_context.load_cert_chain(certfile=SERVER_CERT, keyfile=SERVER_KEY)
 
 print("Starting Modbus server...", flush=True)
 
 StartTlsServer(
     context=context,
-    address=(HOST, PORT),
+    address=(MODBUS_LISTEN_HOST, MODBUS_PORT),
     sslctx=tls_context
 )

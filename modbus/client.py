@@ -1,14 +1,21 @@
+import os
 import ssl
 import time
 from pymodbus.client import ModbusTlsClient
 
-HOST = "modbus-server"
-PORT = 802
+MODBUS_SERVER_HOST = os.getenv("MODBUS_SERVER_HOST", "modbus-server")
+MODBUS_PORT = int(os.getenv("MODBUS_PORT", "802"))
+
+CA_CERT = os.getenv("CA_CERT", "/certs/ca.crt")
+
+CLIENT_CERT = os.getenv("CLIENT_CERT", "/certs/client.crt")
+CLIENT_KEY = os.getenv("CLIENT_KEY", "/certs/client.key")
+
 
 class ModbusSSLContext(ssl.SSLContext):
     def wrap_socket(self, sock, server_side=False, **kwargs):
         if not server_side:
-            kwargs["server_hostname"] = HOST
+            kwargs["server_hostname"] = MODBUS_SERVER_HOST
 
         return super().wrap_socket(
             sock,
@@ -18,12 +25,13 @@ class ModbusSSLContext(ssl.SSLContext):
 
 
 tls_context = ModbusSSLContext(ssl.PROTOCOL_TLS_CLIENT)
-tls_context.load_verify_locations(cafile="/certs/ca.crt")
-tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+tls_context.load_verify_locations(cafile=CA_CERT)
+tls_context.minimum_version = ssl.TLSVersion.TLSv1_3
+tls_context.load_cert_chain(certfile=CLIENT_CERT, keyfile=CLIENT_KEY)
 
 client = ModbusTlsClient(
-    host=HOST,
-    port=PORT,
+    host=MODBUS_SERVER_HOST,
+    port=MODBUS_PORT,
     sslctx=tls_context
 )
 
