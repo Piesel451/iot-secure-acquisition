@@ -60,8 +60,12 @@ services:
       MQTT_USER: mqtt-publisher
       MQTT_PASSWORD: ${MQTT_PUBLISHER_PASSWORD}
       CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
     volumes:
       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/mqtt/client.crt:/certs/client.crt:ro
+      - ./certs/mqtt/client.key:/certs/client.key:ro
     depends_on:
       mosquitto:
         condition: service_started
@@ -85,8 +89,12 @@ services:
       MQTT_USER: mqtt-collector
       MQTT_PASSWORD: ${MQTT_COLLECTOR_PASSWORD}
       CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
     volumes:
       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/mqtt/client.crt:/certs/client.crt:ro
+      - ./certs/mqtt/client.key:/certs/client.key:ro
     depends_on:
       mosquitto:
         condition: service_started
