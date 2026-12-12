@@ -31,7 +31,14 @@ iot-secure-acquisition/
 
 ## Uruchomienie
 
-Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projekty plik `.env` na podstawie przykłądowych wartosci z `.example.env`.
+Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projektu plik `.env` na podstawie przykładowych wartości z `.example.env`.
+
+Dla REST_API_KEY oraz JWT_SECRET należy wygenerować własne secrety używając `open ssl` i umieścić je w pliku `.env`.
+
+```
+openssl rand -hex 32
+openssl rand -hex 32
+```
 
 Następnie należy wygenerować certyfikaty TLS:
 
@@ -89,8 +96,8 @@ Projekt wykorzystuje **Redpande** - lekki broker w 100% kompatybilny z API Apach
 
 ## Plan rozwoju
 
-1. **MQTT + TLS (+ ACL / opcjonalnie mTLS ale raczej nie)** — zabezpieczona komunikacja w modelu Publish/Subscribe z brokerem Mosquitto.
-2. **Modbus/TLS + mTLS** — zabezpieczony cykliczny odczyt danych z rejestrów urządzeń. (mTLS obowiazkowo - Modbus nie ma mechanizmu login/hasło — bez mTLS każdy w sieci może połączyć się z serwerem i odczytać rejestry)
-3. **REST API + HTTPS (+ API Key / walidacja)** — komunikacja w modelu Request/Response (w FastAPI).
-4. **Centralizacja danych (Kafka / Redpanda)** — jeden wspólny generator pomiarów w Pythonie oraz centralna szyna zdarzeń Kafka (lub lekka Redpanda), aby wszystkie protokoły pracowały na identycznym strumieniu danych i przekazywały wyniki w jedno miejsce.
+1. **MQTT + mTLS + ACL** — zabezpieczona komunikacja w modelu Publish/Subscribe z brokerem Mosquitto.
+2. **Modbus/ + mTLS** — zabezpieczony cykliczny odczyt danych z rejestrów urządzeń. (mTLS obowiazkowo - Modbus nie ma mechanizmu login/hasło — bez mTLS każdy w sieci może połączyć się z serwerem i odczytać rejestry)
+3. **REST API + HTTPS + APIKey JWT** — komunikacja w modelu Request/Response (w FastAPI).
+4. **Centralizacja danych (Redpanda)** — jeden wspólny generator pomiarów w Pythonie oraz centralna szyna zdarzeń Kafka (lub lekka Redpanda), aby wszystkie protokoły pracowały na identycznym strumieniu danych i przekazywały wyniki w jedno miejsce.
 5. **Testy bezpieczeństwa i pentesty z LLM** — porównanie mechanizmów bezpieczeństwa i wydajności wybranych protokołów oraz 2–3 kontrolowane eksperymenty w izolowanej sieci Docker, w których agent LLM audytuje wersję podatną i utwardzoną środowiska (m.in. słabe CA / MITM, brak mTLS i ACL, podatność warstwy aplikacyjnej w REST).
