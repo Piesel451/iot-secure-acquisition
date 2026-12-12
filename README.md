@@ -1,113 +1,103 @@
 # Bezpieczna akwizycja danych w IoT
 
-Projekt służący do symulacji akwizycji danych z urządzeń IoT oraz porównania zabezpieczonych metod transmisji: **MQTT + TLS**, **HTTPS (REST API)** i **CoAP + DTLS**.
+Projekt służący do symulacji akwizycji danych z urządzeń IoT oraz porównania różnych metod bezpiecznej transmisji danych.
 
 ## Struktura projektu
 
 ```text
 iot-secure-acquisition/
-  compose.yaml
-  .env
-  certs/
-    generate.sh
-    ca/                 # ca.crt, ca.key, ca.srl
-    mqtt/               # server.crt, server.key
-    modbus/             # certyfikaty Modbus (planowane)
-  modbus/
-    Dockerfile
-    requirements.txt
-    server.py
-    client.py
-  mosquitto/config/
-  node-red/data/
+├── docker-compose.yml
+├── .env
+├── .example.env
+├── certs/
+│   ├── generate.sh
+│   ├── ca/
+│   ├── mqtt/
+│   ├── modbus/
+│   └── rest/
+├── generator/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── generator.py
+├── modbus/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── server.py
+│   └── client.py
+├── mosquitto/
+│   └── config/
+└── rest/
 ```
 
 ## Uruchomienie
-Przed pierwszym uruchomieniem należy wygenerować certyfikaty TLS i umieścić je w `certs/ca/` i `certs/mqtt/`
 
-W terminalu w głównym katalogu projektu:
+Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projektu plik `.env` na podstawie przykładowych wartości z `.example.env`.
+
+Dla REST_API_KEY oraz JWT_SECRET należy wygenerować własne secrety używając `open ssl` i umieścić je w pliku `.env`.
+
 ```
+openssl rand -hex 32
+openssl rand -hex 32
+```
+
+Następnie należy wygenerować certyfikaty TLS:
+
+```bash
 docker compose run --rm cert-generator
 ```
 
-Następnie należy utworzyć użytkownika MQTT korzystając z serwisu:
-```
+Następnie utworzyć użytkownika MQTT z hasłem określonym w pliku `.env`:
+
+```bash
 docker compose run --rm mqtt-init
 ```
-W kontenerze mosquitto powstanie użtkownik "node-red" z hasłem podanym w .env
 
-Następnie należy uruchomić kontenery:
-```powershell
+Uruchomienie kontenerów:
+
+```bash
 docker compose up -d --build
 ```
 
-Przy kolejnych uruchomieniach, jeśli nie zmieniano kodu Modbus ani Dockerfile, wystarczy:
-```
+Przy kolejnych uruchomieniach:
+
+```bash
 docker compose up -d
 ```
-Sprawdzenie statusu usług:
 
-```powershell
+Sprawdzenie statusu i logów:
+
+```bash
 docker compose ps
-```
-
-Podgląd logów:
-
-```powershell
 docker compose logs -f
 ```
 
-Po uruchomieniu edytor Node-RED jest dostępny pod adresem:
+Podgląd topiców i wiadomości (Redpanda Console) dostępny jest pod adresem: **http://localhost:8080**
 
-**http://localhost:1880**
+## Zatrzymywanie
 
-W sieci Docker usługi komunikują się po nazwach:
-
-- Node-RED: `node-red:1880`
-- Mosquitto (MQTT + TLS): `mosquitto:8883`
-
-## Zatrzymywanie i ponowne uruchamianie
-
-```powershell
-# Zatrzymanie kontenerów
-docker compose stop
-
-# Wznowienie zatrzymanych kontenerów
-docker compose start
-
-# Zatrzymanie i usunięcie kontenerów oraz sieci projektu
-docker compose down
-
-# Ponowne utworzenie i uruchomienie usług
-docker compose up -d
+```bash
+docker compose stop    # Zatrzymanie kontenerów
+docker compose start   # Wznowienie kontenerów
+docker compose down    # Usunięcie kontenerów i sieci
 ```
 
-Po zmianie `mosquitto/config/mosquitto.conf` zrestartuj broker:
+## Certyfikaty TLS
 
-```powershell
-docker compose restart mosquitto
-```
+Projekt wykorzystuje wspólny urząd certyfikacji (CA) do podpisywania certyfikatów poszczególnych usług.
+
+Certyfikaty przechowywane są w katalogu `certs/`. Ponowne uruchomienie generatora nadpisuje dotychczasowe certyfikaty.
+
+## Redpanda / Kafka API
+
+Projekt wykorzystuje **Redpande** - lekki broker w 100% kompatybilny z API Apache Kafka jako centralną szynę zdarzeń:
+
+- `sim.sensors` — wspólny strumień wygenerowanych pomiarów z serwisu `generator/` (JSON: `sensorId`, `seq`, `temperature`, `humidity`, `timestamp`).
+- `iot.ingested` — docelowy topic zbiorczy, na który będą trafiać odebrane pomiary z poszczególnych protokołów (MQTT, Modbus, REST).
 
 ## Plan rozwoju
-1. Endpoint REST API zabezpieczony HTTPS.
-2. Uwierzytelnianie, kontrola dostępu i walidacja danych.
-3. Testy metryk MQTT + TLS i HTTPS.
-4. Rozszerzenie o CoAP + DTLS i porównanie metryk trzech rozwiązań.
 
-> Obecny plik Compose uruchamia Node-RED przez HTTP na porcie 1880.
-
-## Wspólny urząd CA
-
-Projekt używa jednego współdzielonego, samopodpisanego urzędu CA
-(`certs/ca/`) do podpisywania certyfikatów usług. Obecnie generator obsługuje
-tylko MQTT (`certs/mqtt/`). Przyszłe usługi, np. Modbus Security i HTTPS,
-otrzymają osobne katalogi pod `certs/` i certyfikaty podpisane przez to samo CA.
-
-Każde uruchomienie `certs/generate.sh` generuje od nowa i nadpisuje CA
-oraz klucz i certyfikat MQTT. Po regeneracji klienci muszą korzystać z nowego
-`ca.crt`. Odtwórz kontenery, aby wczytały nowe pliki:
-`docker compose up -d --force-recreate mosquitto node-red`.
-Nie uruchamiaj kilku generatorów jednocześnie.
-
-`ca.key` jest dostępny wyłącznie dla jednorazowego generatora (profil `setup`),
-nigdy dla działających kontenerów usług.
+1. **MQTT + mTLS + ACL** — zabezpieczona komunikacja w modelu Publish/Subscribe z brokerem Mosquitto.
+2. **Modbus/ + mTLS** — zabezpieczony cykliczny odczyt danych z rejestrów urządzeń. (mTLS obowiazkowo - Modbus nie ma mechanizmu login/hasło — bez mTLS każdy w sieci może połączyć się z serwerem i odczytać rejestry)
+3. **REST API + HTTPS + APIKey JWT** — komunikacja w modelu Request/Response (w FastAPI).
+4. **Centralizacja danych (Redpanda)** — jeden wspólny generator pomiarów w Pythonie oraz centralna szyna zdarzeń Kafka (lub lekka Redpanda), aby wszystkie protokoły pracowały na identycznym strumieniu danych i przekazywały wyniki w jedno miejsce.
+5. **Testy bezpieczeństwa i pentesty z LLM** — porównanie mechanizmów bezpieczeństwa i wydajności wybranych protokołów oraz 2–3 kontrolowane eksperymenty w izolowanej sieci Docker, w których agent LLM audytuje wersję podatną i utwardzoną środowiska (m.in. słabe CA / MITM, brak mTLS i ACL, podatność warstwy aplikacyjnej w REST).

@@ -1,6 +1,7 @@
 services:
   cert-generator:
-    image: alpine/openssl:latest
+    image: smallstep/step-cli:latest
+    user: "0:0"
     entrypoint: ["sh", "/certs/generate.sh"]
     working_dir: /certs
     volumes:
@@ -15,40 +16,90 @@ services:
     command:
     - |
       if [ ! -f /mosquitto/config/passwords.txt ]; then
-        mosquitto_passwd -b -c \
-          /mosquitto/config/passwords.txt \
-          node-red "$$MQTT_PASSWORD"
-        chmod 644 /mosquitto/config/passwords.txt
+        mosquitto_passwd -b -c /mosquitto/config/passwords.txt mqtt-publisher "$$MQTT_PUBLISHER_PASSWORD"
+        mosquitto_passwd -b /mosquitto/config/passwords.txt mqtt-collector "$$MQTT_COLLECTOR_PASSWORD"
+        chown 1883:1883 /mosquitto/config/passwords.txt
+        chmod 600 /mosquitto/config/passwords.txt
       fi
+
+      chown 1000:1883 /mosquitto/config/acl.conf
+      chmod 640 /mosquitto/config/acl.conf
     environment:
-      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_PUBLISHER_PASSWORD: ${MQTT_PUBLISHER_PASSWORD}
+      MQTT_COLLECTOR_PASSWORD: ${MQTT_COLLECTOR_PASSWORD}
     volumes:
       - ./mosquitto/config:/mosquitto/config:rw
     restart: "no"
 
-  node-red:
-    image: nodered/node-red:latest
-    container_name: iot-node-red
-    ports:
-      - "127.0.0.1:1880:1880"
-    volumes:
-      - ./node-red/data:/data
-      - ./certs/ca/ca.crt:/certs/ca/ca.crt:ro
-    depends_on:
-      - mosquitto
-    networks:
-      - iot-network
-
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: iot-mosquitto
-    ports:
-      - "127.0.0.1:8883:8883"
     volumes:
       - ./mosquitto/config:/mosquitto/config:ro
       - ./certs/ca/ca.crt:/mosquitto/certs/ca.crt:ro
       - ./certs/mqtt/server.crt:/mosquitto/certs/mqtt/server.crt:ro
       - ./certs/mqtt/server.key:/mosquitto/certs/mqtt/server.key:ro
+    depends_on:
+      mqtt-init:
+        condition: service_completed_successfully
+    networks:
+      - iot-network
+
+  mqtt-publisher:
+    build: ./mqtt
+    image: iot-mqtt
+    container_name: iot-mqtt-publisher
+    command: python publisher.py
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_TOPIC: ${MQTT_TOPIC}
+      MQTT_USER: mqtt-publisher
+      MQTT_PASSWORD: ${MQTT_PUBLISHER_PASSWORD}
+      CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/mqtt/client.crt:/certs/client.crt:ro
+      - ./certs/mqtt/client.key:/certs/client.key:ro
+    depends_on:
+      mosquitto:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
+    networks:
+      - iot-network
+
+  mqtt-collector:
+    build: ./mqtt
+    image: iot-mqtt
+    container_name: iot-mqtt-collector
+    command: python collector.py
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_TOPIC: ${MQTT_TOPIC}
+      MQTT_USER: mqtt-collector
+      MQTT_PASSWORD: ${MQTT_COLLECTOR_PASSWORD}
+      CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
+    volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/mqtt/client.crt:/certs/client.crt:ro
+      - ./certs/mqtt/client.key:/certs/client.key:ro
+    depends_on:
+      mosquitto:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
     networks:
       - iot-network
 
@@ -60,8 +111,17 @@ services:
     networks:
       - iot-network
     volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
       - ./certs/modbus/server.crt:/certs/server.crt:ro
       - ./certs/modbus/server.key:/certs/server.key:ro
+    environment:
+      MODBUS_LISTEN_HOST: ${MODBUS_LISTEN_HOST}
+      MODBUS_PORT: ${MODBUS_PORT}
+      CA_CERT: /certs/ca.crt
+      SERVER_CERT: /certs/server.crt
+      SERVER_KEY: /certs/server.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
 
   modbus-client:
     build: ./modbus
@@ -72,6 +132,97 @@ services:
       - modbus-server
     volumes:
       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/modbus/client.crt:/certs/client.crt:ro
+      - ./certs/modbus/client.key:/certs/client.key:ro
+    networks:
+      - iot-network
+    environment:
+      MODBUS_SERVER_HOST: ${MODBUS_SERVER_HOST}
+      MODBUS_PORT: ${MODBUS_PORT}
+      CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
+
+  rest-client:
+    build: ./rest
+    image: iot-rest-client
+    command: python client/client.py
+    user: "1000:1000"
+    depends_on:
+      - rest-api
+    networks:
+      - iot-network
+    volumes:
+       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      API_MEASURMENTS_URL: ${API_MEASURMENTS_URL}
+      API_TOKEN_URL: ${API_TOKEN_URL}
+      REST_API_KEY: ${REST_API_KEY}
+
+  rest-api:
+    build: ./rest
+    image: iot-rest-api 
+    user: "1000:1000"
+    networks:
+      - iot-network
+    volumes:
+      - ./certs/rest/server.crt:/certs/server.crt:ro
+      - ./certs/rest/server.key:/certs/server.key:ro
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC:-iot.ingested}
+      REST_API_KEY: ${REST_API_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
+    container_name: iot-redpanda
+    command:
+      - redpanda
+      - start
+      - --mode dev-container
+      - --smp 1
+      - --memory 512M
+      - --kafka-addr internal://0.0.0.0:${REDPANDA_PORT}
+      - --advertise-kafka-addr internal://${REDPANDA_HOST}:${REDPANDA_PORT}
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - iot-network
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v2.8.2
+    container_name: iot-redpanda-console
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_BROKERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    networks:
+      - iot-network
+
+  generator:
+    build: ./generator
+    image: iot-generator
+    container_name: iot-generator
+    user: "1000:1000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS}
+      SENSOR_ID: ${SENSOR_ID}
+    depends_on:
+      redpanda:
+        condition: service_healthy
     networks:
       - iot-network
 
