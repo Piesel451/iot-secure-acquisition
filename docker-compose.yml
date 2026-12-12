@@ -159,6 +159,9 @@ services:
     environment:
       KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
       KAFKA_TOPIC: ${KAFKA_TOPIC}
+      API_MEASURMENTS_URL: ${API_MEASURMENTS_URL}
+      API_TOKEN_URL: ${API_TOKEN_URL}
+      REST_API_KEY: ${REST_API_KEY}
 
   rest-api:
     build: ./rest
@@ -172,6 +175,8 @@ services:
     environment:
       KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
       KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC:-iot.ingested}
+      REST_API_KEY: ${REST_API_KEY}
+      JWT_SECRET: ${JWT_SECRET}
 
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:v24.3.1

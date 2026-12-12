@@ -31,7 +31,14 @@ iot-secure-acquisition/
 
 ## Uruchomienie
 
-Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projekty plik `.env` na podstawie przykłądowych wartosci z `.example.env`.
+Przed pierwszym uruchomieniem należy utworzyć w głównym katalogu projektu plik `.env` na podstawie przykładowych wartości z `.example.env`.
+
+Dla REST_API_KEY oraz JWT_SECRET należy wygenerować własne secrety używając `open ssl` i umieścić je w pliku `.env`.
+
+```
+openssl rand -hex 32
+openssl rand -hex 32
+```
 
 Następnie należy wygenerować certyfikaty TLS:
 

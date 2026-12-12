@@ -59,7 +59,7 @@ chmod 600 modbus/client.key
 
 echo "MODBUS mTLS certificates ready"
 
-#rest
+#rest api
 step certificate create "rest-api" rest/server.crt rest/server.key \
   --ca ca/ca.crt --ca-key ca/ca.key \
   --san rest-api --san localhost --san 127.0.0.1 \
@@ -70,5 +70,5 @@ chown 1000:1000 rest/server.key rest/server.crt
 chmod 644 rest/server.crt
 chmod 600 rest/server.key
 
-echo "REST HTTPS certificate ready"
+echo "REST HTTPS certificate and API key ready"
 
