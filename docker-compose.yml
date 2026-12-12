@@ -111,8 +111,17 @@ services:
     networks:
       - iot-network
     volumes:
+      - ./certs/ca/ca.crt:/certs/ca.crt:ro
       - ./certs/modbus/server.crt:/certs/server.crt:ro
       - ./certs/modbus/server.key:/certs/server.key:ro
+    environment:
+      MODBUS_LISTEN_HOST: ${MODBUS_LISTEN_HOST}
+      MODBUS_PORT: ${MODBUS_PORT}
+      CA_CERT: /certs/ca.crt
+      SERVER_CERT: /certs/server.crt
+      SERVER_KEY: /certs/server.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
 
   modbus-client:
     build: ./modbus
@@ -123,8 +132,19 @@ services:
       - modbus-server
     volumes:
       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+      - ./certs/modbus/client.crt:/certs/client.crt:ro
+      - ./certs/modbus/client.key:/certs/client.key:ro
     networks:
       - iot-network
+    environment:
+      MODBUS_SERVER_HOST: ${MODBUS_SERVER_HOST}
+      MODBUS_PORT: ${MODBUS_PORT}
+      CA_CERT: /certs/ca.crt
+      CLIENT_CERT: /certs/client.crt
+      CLIENT_KEY: /certs/client.key
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
+
 
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
