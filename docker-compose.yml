@@ -145,6 +145,33 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
       KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC}
 
+  rest-client:
+    build: ./rest
+    image: iot-rest-client
+    command: python client/client.py
+    user: "1000:1000"
+    depends_on:
+      - rest-api
+    networks:
+      - iot-network
+    volumes:
+       - ./certs/ca/ca.crt:/certs/ca.crt:ro
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+
+  rest-api:
+    build: ./rest
+    image: iot-rest-api 
+    user: "1000:1000"
+    networks:
+      - iot-network
+    volumes:
+      - ./certs/rest/server.crt:/certs/server.crt:ro
+      - ./certs/rest/server.key:/certs/server.key:ro
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${REDPANDA_HOST}:${REDPANDA_PORT}
+      KAFKA_OUTPUT_TOPIC: ${KAFKA_OUTPUT_TOPIC:-iot.ingested}
 
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
