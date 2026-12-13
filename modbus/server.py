@@ -22,6 +22,8 @@ CA_CERT = os.getenv("CA_CERT", "/certs/ca.crt")
 SERVER_CERT = os.getenv("SERVER_CERT", "/certs/server.crt")
 SERVER_KEY = os.getenv("SERVER_KEY", "/certs/server.key")
 
+INSECURE = os.getenv("INSECURE", "false").lower() == "true"
+
 
 def create_consumer() -> KafkaConsumer:
     while True:
@@ -71,8 +73,9 @@ async def main() -> None:
 
     tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls_context.minimum_version = ssl.TLSVersion.TLSv1_3
-    tls_context.verify_mode = ssl.CERT_REQUIRED
-    tls_context.load_verify_locations(cafile=CA_CERT)
+    tls_context.verify_mode = ssl.CERT_NONE if INSECURE else ssl.CERT_REQUIRED
+    if not INSECURE:
+        tls_context.load_verify_locations(cafile=CA_CERT)
     tls_context.load_cert_chain(certfile=SERVER_CERT, keyfile=SERVER_KEY)
 
     server = ModbusTlsServer(
