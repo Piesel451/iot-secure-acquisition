@@ -1,0 +1,13 @@
+services:
+  audit-agent:
+    build: ./audit
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      SCENARIO_NAME: "hardened"
+    volumes:
+      - ./audit/reports:/reports
+    networks:
+      - iot-network
+    restart: "no"
