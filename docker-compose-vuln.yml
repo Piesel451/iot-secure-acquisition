@@ -1,0 +1,11 @@
+services:
+  mosquitto:
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto-vuln.conf"]
+    
+  modbus-server:
+    environment:
+      INSECURE: "true"
+
+  rest-api:
+    environment:
+      INSECURE: "true"
